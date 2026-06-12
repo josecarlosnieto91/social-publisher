@@ -22,7 +22,7 @@ class Plugin {
     }
     
     public function load_textdomain(): void {
-        load_plugin_textdomain('social-publisher', false, dirname(plugin_basename(SP_PLUGIN_FILE ?? __FILE__)) . '/languages');
+        load_plugin_textdomain('social-publisher', false, SP_PLUGIN_DIR . 'languages');
     }
     
     private function load_channels(): void {
