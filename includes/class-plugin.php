@@ -3,6 +3,12 @@ namespace SocialPublisher;
 
 defined('ABSPATH') || exit;
 
+require_once SP_PLUGIN_DIR . 'includes/channels/interface-channel.php';
+require_once SP_PLUGIN_DIR . 'includes/channels/class-facebook.php';
+require_once SP_PLUGIN_DIR . 'includes/class-admin.php';
+require_once SP_PLUGIN_DIR . 'includes/class-publisher.php';
+require_once SP_PLUGIN_DIR . 'includes/class-scheduler.php';
+
 class Plugin {
     private array $channels = [];
     
@@ -16,13 +22,12 @@ class Plugin {
     }
     
     public function load_textdomain(): void {
-        load_plugin_textdomain('social-publisher', false, dirname(plugin_basename(__FILE__)) . '/languages');
+        load_plugin_textdomain('social-publisher', false, dirname(plugin_basename(SP_PLUGIN_FILE ?? __FILE__)) . '/languages');
     }
     
     private function load_channels(): void {
         $channel_files = glob(SP_PLUGIN_DIR . 'includes/channels/class-*.php');
         foreach ($channel_files as $file) {
-            require_once $file;
             $class_name = basename($file, '.php');
             $class_name = str_replace('class-', 'SocialPublisher\\Channels\\', $class_name);
             $class_name = str_replace('-', '_', $class_name);
