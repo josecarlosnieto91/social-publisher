@@ -3,7 +3,7 @@
  * Plugin Name: Social Publisher
  * Plugin URI: https://github.com/josecarlosnieto91/social-publisher
  * Description: Publica automáticamente entradas de WordPress en redes sociales. Extensible por canales.
- * Version: 1.0.0
+ * Version: 1.1.0
  * Requires PHP: 8.0
  * Requires at least: 6.0
  * Author: José Carlos Nieto Ramos

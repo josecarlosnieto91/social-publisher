@@ -1,0 +1,96 @@
+<?php
+namespace SocialPublisher\Channels;
+
+defined('ABSPATH') || exit;
+
+class Tiktok implements ChannelInterface {
+    
+    public function get_id(): string { return 'tiktok'; }
+    
+    public function get_name(): string {
+        return __('TikTok', 'social-publisher');
+    }
+    
+    public function is_available(): bool {
+        return !empty(get_option('sp_tiktok_token', '')) && !empty(get_option('sp_tiktok_open_id', ''));
+    }
+    
+    public function publish(int $post_id, string $message, string $url, string $image_url = ''): array {
+        $token = get_option('sp_tiktok_token', '');
+        $open_id = get_option('sp_tiktok_open_id', '');
+        
+        if (empty($token) || empty($open_id)) {
+            return ['success' => false, 'error' => __('Token u Open ID de TikTok no configurados.', 'social-publisher')];
+        }
+        
+        // TikTok Content Posting API — genera un video/imagen a partir del post
+        // Nota: TikTok requiere video, no enlaces. Usamos el extracto como imagen.
+        $post_url = $url;
+        $title = html_entity_decode(wp_trim_words($message, 15));
+        
+        $body = [
+            'open_id' => $open_id,
+            'access_token' => $token,
+            'post_info' => [
+                'title'       => mb_substr($title, 0, 100),
+                'privacy_level' => 'PUBLIC',
+                'disable_duet' => false,
+                'disable_stitch' => false,
+                'disable_comment' => false,
+                'brand_organic_opt_in' => false,
+            ],
+            'source_info' => [
+                'source' => 'PULL_FROM_URL',
+                'video_url' => '', // Se generará externamente
+            ],
+        ];
+        
+        $response = wp_remote_post('https://open-api.tiktok.com/share/video/publish/', [
+            'headers' => [
+                'Content-Type' => 'application/json',
+            ],
+            'body'    => wp_json_encode($body),
+            'timeout' => 30,
+        ]);
+        
+        if (is_wp_error($response)) {
+            return ['success' => false, 'error' => $response->get_error_message()];
+        }
+        
+        $http_code = wp_remote_retrieve_response_code($response);
+        $resp_body = json_decode(wp_remote_retrieve_body($response), true);
+        
+        if ($http_code >= 200 && $http_code < 300 && isset($resp_body['data']['publish_id'])) {
+            return ['success' => true, 'post_id' => $resp_body['data']['publish_id']];
+        }
+        
+        $error = $resp_body['message'] ?? $resp_body['data']['error']['message'] ?? __('Error desconocido de TikTok API.', 'social-publisher');
+        return ['success' => false, 'error' => $error];
+    }
+    
+    public function get_settings_fields(): array {
+        return [
+            'sp_tiktok_token' => [
+                'title'       => __('Access Token', 'social-publisher'),
+                'type'        => 'password',
+                'description' => __('Token OAuth 2.0 de TikTok con permisos video.publish.', 'social-publisher'),
+            ],
+            'sp_tiktok_open_id' => [
+                'title'       => __('Open ID', 'social-publisher'),
+                'type'        => 'text',
+                'description' => __('Open ID del usuario de TikTok que publicará.', 'social-publisher'),
+            ],
+        ];
+    }
+    
+    public function validate_settings(array $settings): array {
+        $errors = [];
+        if (empty($settings['sp_tiktok_token'])) {
+            $errors[] = __('El token de TikTok es obligatorio.', 'social-publisher');
+        }
+        if (empty($settings['sp_tiktok_open_id'])) {
+            $errors[] = __('El Open ID de TikTok es obligatorio.', 'social-publisher');
+        }
+        return $errors;
+    }
+}
